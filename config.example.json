@@ -1,0 +1,18 @@
+{
+  "terminalProcessName": "WindowsTerminal",
+  "pollIntervalMs": 25,
+  "clipboardRestoreDelayMs": 350,
+  "hotkey": {
+    "display": "Alt+V",
+    "modifiers": 1,
+    "virtualKey": 86
+  },
+  "targets": [
+    {
+      "name": "my-server",
+      "terminalTitlePattern": "^my-server$",
+      "sshHost": "my-server",
+      "remoteDirectory": "/home/my-user/.cache/ssh-image-paste-windows"
+    }
+  ]
+}
