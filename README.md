@@ -28,6 +28,21 @@ The design is a Windows/Windows Terminal counterpart to [ssh-paste-image-for-cla
 
 ## Install
 
+### Let Claude or Codex install it
+
+The easiest option is to paste this into Claude, Codex, or another coding agent running on your Windows machine:
+
+```text
+Install and configure this for my Windows Terminal SSH profile:
+https://github.com/paulomanrique/ssh-image-paste-windows
+
+Read README.md and AGENTS.md before making changes. Preserve normal clipboard and hotkey behavior outside the configured SSH tab. Ask me for the SSH host or Windows Terminal profile only if you cannot infer them safely.
+```
+
+The repository includes an [`AGENTS.md`](AGENTS.md) implementation guide so an agent can understand the architecture, safety boundaries, configuration, and validation steps immediately.
+
+### Install manually
+
 Clone the repository and run:
 
 ```powershell
