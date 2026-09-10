@@ -3,6 +3,7 @@ param()
 
 $installDirectory = Join-Path $env:LOCALAPPDATA 'SshImagePasteWindows'
 $startupPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup\SSH Image Paste Windows.lnk'
+$startMenuPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\SSH Image Paste Windows.lnk'
 
 if ($PSCmdlet.ShouldProcess('SSH Image Paste Windows listener', 'Stop')) {
     $existing = Get-CimInstance Win32_Process | Where-Object {
@@ -13,6 +14,9 @@ if ($PSCmdlet.ShouldProcess('SSH Image Paste Windows listener', 'Stop')) {
 
 if ((Test-Path -LiteralPath $startupPath) -and $PSCmdlet.ShouldProcess($startupPath, 'Remove startup shortcut')) {
     Remove-Item -LiteralPath $startupPath -Force
+}
+if ((Test-Path -LiteralPath $startMenuPath) -and $PSCmdlet.ShouldProcess($startMenuPath, 'Remove Start menu shortcut')) {
+    Remove-Item -LiteralPath $startMenuPath -Force
 }
 if ((Test-Path -LiteralPath $installDirectory) -and $PSCmdlet.ShouldProcess($installDirectory, 'Remove installed files')) {
     Remove-Item -LiteralPath $installDirectory -Recurse -Force

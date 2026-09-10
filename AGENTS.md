@@ -36,6 +36,8 @@ All machine-specific values belong in `config.json`, never in `ssh-image-paste.p
 
 The installer discovers the remote home directory using SSH and writes the initial config. Users can add more targets manually.
 
+`start-hidden.vbs` launches the PowerShell listener through `wscript.exe` with window style `0`. Both the Startup shortcut and the Start menu shortcut must target this launcher so boot and manual restarts never leave a console window visible.
+
 ## Security and reliability rules
 
 - Require key-based, non-interactive SSH (`BatchMode=yes`).
@@ -44,6 +46,7 @@ The installer discovers the remote home directory using SSH and writes the initi
 - Restore the image clipboard on both success and failure when possible.
 - Delete only the local temporary PNG. Do not automatically delete remote images because an agent may still need them.
 - Keep Windows PowerShell 5.1 compatibility and run the listener in STA mode for clipboard APIs.
+- Preserve the tray icon's `Exit` command and the Start menu shortcut used to launch it again.
 - Do not rewrite a user's complete Windows Terminal settings file. Give the two required profile properties explicitly.
 
 ## Validation

@@ -99,6 +99,11 @@ $notify = [System.Windows.Forms.NotifyIcon]::new()
 $notify.Icon = [System.Drawing.SystemIcons]::Information
 $notify.Text = "SSH image paste ($hotkeyDisplay)"
 $notify.Visible = $true
+$exitRequested = $false
+$contextMenu = [System.Windows.Forms.ContextMenuStrip]::new()
+$exitMenuItem = $contextMenu.Items.Add('Exit')
+$exitMenuItem.add_Click({ $script:exitRequested = $true })
+$notify.ContextMenuStrip = $contextMenu
 
 function Show-Notice {
     param(
@@ -198,7 +203,8 @@ $registrationErrorShown = $false
 
 try {
     $message = [SshImagePasteNative+MSG]::new()
-    while ($true) {
+    while (-not $exitRequested) {
+        [System.Windows.Forms.Application]::DoEvents()
         $activeTarget = Get-ActiveTarget ([SshImagePasteNative]::GetForegroundWindow())
         $shouldRegister = $null -ne $activeTarget
 
@@ -233,6 +239,7 @@ finally {
     }
     $notify.Visible = $false
     $notify.Dispose()
+    $contextMenu.Dispose()
     $mutex.ReleaseMutex()
     $mutex.Dispose()
 }

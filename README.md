@@ -57,8 +57,8 @@ The installer:
 2. discovers the remote home directory;
 3. installs the listener under `%LOCALAPPDATA%\SshImagePasteWindows`;
 4. writes `config.json`;
-5. creates a per-user Startup shortcut; and
-6. starts the listener.
+5. creates per-user Startup and Start menu shortcuts; and
+6. starts the listener invisibly through `wscript.exe`.
 
 Then add these properties to the matching profile in Windows Terminal's `settings.json`:
 
@@ -84,6 +84,12 @@ Close and reopen that terminal profile after changing its settings.
 5. Add any instructions and submit the prompt normally.
 
 The original image remains in the Windows clipboard after the path is inserted.
+
+## Closing and reopening
+
+The listener runs without a console window. To close it, right-click its icon in the notification area and choose **Exit**.
+
+To start it again, open the Windows Start menu, search for **SSH Image Paste Windows**, and launch it. It also starts automatically at the next Windows login.
 
 ## Installer options
 
@@ -128,7 +134,7 @@ Restart the listener or sign out and back in after editing the config.
 
 ## How it works
 
-The hidden STA PowerShell listener polls the foreground window. It registers `Alt+V` only while the foreground process and title match a configured target. On the hotkey:
+`wscript.exe` launches the STA PowerShell listener with no console window. The listener polls the foreground window and registers `Alt+V` only while the foreground process and title match a configured target. On the hotkey:
 
 1. `System.Windows.Forms.Clipboard` reads the bitmap.
 2. `System.Drawing` encodes it as a temporary PNG.
@@ -170,7 +176,7 @@ They are intentionally retained because the remote agent may still need them. Re
 .\uninstall.ps1
 ```
 
-The uninstaller stops the listener and removes its installed files and Startup shortcut. It intentionally leaves Windows Terminal profile settings and remote images untouched.
+The uninstaller stops the listener and removes its installed files, Startup shortcut, and Start menu shortcut. It intentionally leaves Windows Terminal profile settings and remote images untouched.
 
 ## Development
 
