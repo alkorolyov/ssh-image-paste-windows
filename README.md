@@ -1,5 +1,11 @@
 # SSH Image Paste for Windows
 
+> Fork of [paulomanrique/ssh-image-paste-windows](https://github.com/paulomanrique/ssh-image-paste-windows) with these changes:
+>
+> - `Alt+V` presses are no longer lost: the listener reads `WM_HOTKEY` before `DoEvents()`, which discarded it.
+> - The path is pasted on any keyboard layout (such as Russian): `Ctrl+V` is sent by key code, after `Alt` is released, instead of through `SendKeys`.
+> - No notification after a successful upload. Errors are still shown.
+
 Paste an image from the Windows clipboard into Codex, Claude Code, or another CLI running over SSH in Windows Terminal.
 
 `Alt+V` in a configured SSH tab performs this bridge:
@@ -34,7 +40,7 @@ The easiest option is to paste this into Claude, Codex, or another coding agent 
 
 ```text
 Install and configure this for my Windows Terminal SSH profile:
-https://github.com/paulomanrique/ssh-image-paste-windows
+https://github.com/alkorolyov/ssh-image-paste-windows
 
 Read README.md and AGENTS.md before making changes. Preserve normal clipboard and hotkey behavior outside the configured SSH tab. Ask me for the SSH host or Windows Terminal profile only if you cannot infer them safely.
 ```

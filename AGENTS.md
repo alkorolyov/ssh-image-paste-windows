@@ -45,6 +45,8 @@ The installer discovers the remote home directory using SSH and writes the initi
 - Never upload unless a configured remote terminal is foreground.
 - Restore the image clipboard on both success and failure when possible.
 - Delete only the local temporary PNG. Do not automatically delete remote images because an agent may still need them.
+- Read `WM_HOTKEY` with `PeekMessage` before calling `DoEvents()`, which discards thread hotkey messages.
+- Send the final `Ctrl+V` by virtual key code. `SendKeys` cannot type `v` on non-Latin layouts.
 - Keep Windows PowerShell 5.1 compatibility and run the listener in STA mode for clipboard APIs.
 - Preserve the tray icon's `Exit` command and the Start menu shortcut used to launch it again.
 - Do not rewrite a user's complete Windows Terminal settings file. Give the two required profile properties explicitly.

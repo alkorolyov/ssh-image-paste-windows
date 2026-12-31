@@ -50,6 +50,12 @@ public static class SshImagePasteNative {
 
     [DllImport("user32.dll")]
     public static extern int GetWindowTextLength(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int key);
+
+    [DllImport("user32.dll")]
+    public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
 }
 '@
 
@@ -177,11 +183,15 @@ function Invoke-ImagePaste {
         [System.Windows.Forms.Clipboard]::SetText($remotePath)
         [void][SshImagePasteNative]::SetForegroundWindow($terminalWindow)
         Start-Sleep -Milliseconds 80
-        [System.Windows.Forms.SendKeys]::SendWait('^v')
+        # Wait for Alt to be released, then send Ctrl+V by key code (SendKeys depends on the layout).
+        $deadline = (Get-Date).AddSeconds(3)
+        while ([SshImagePasteNative]::GetAsyncKeyState(0x12) -lt 0 -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 20 }
+        [SshImagePasteNative]::keybd_event(0x11, 0x1D, 0, [UIntPtr]::Zero)
+        [SshImagePasteNative]::keybd_event(0x56, 0x2F, 0, [UIntPtr]::Zero)
+        [SshImagePasteNative]::keybd_event(0x56, 0x2F, 2, [UIntPtr]::Zero)
+        [SshImagePasteNative]::keybd_event(0x11, 0x1D, 2, [UIntPtr]::Zero)
         Start-Sleep -Milliseconds $clipboardRestoreDelayMs
         [System.Windows.Forms.Clipboard]::SetImage($image)
-
-        Show-Notice "Image uploaded to $($target.name)" $remotePath ([System.Windows.Forms.ToolTipIcon]::Info)
     }
     catch {
         if ($image) {
@@ -204,6 +214,12 @@ $registrationErrorShown = $false
 try {
     $message = [SshImagePasteNative+MSG]::new()
     while (-not $exitRequested) {
+        # Read WM_HOTKEY before DoEvents, which would otherwise discard it.
+        while ([SshImagePasteNative]::PeekMessage([ref]$message, [IntPtr]::Zero, 0x0312, 0x0312, 1)) {
+            if ($message.message -eq 0x0312 -and $message.wParam.ToUInt32() -eq $hotkeyId) {
+                Invoke-ImagePaste
+            }
+        }
         [System.Windows.Forms.Application]::DoEvents()
         $activeTarget = Get-ActiveTarget ([SshImagePasteNative]::GetForegroundWindow())
         $shouldRegister = $null -ne $activeTarget
@@ -225,11 +241,6 @@ try {
             $hotkeyRegistered = $false
         }
 
-        while ([SshImagePasteNative]::PeekMessage([ref]$message, [IntPtr]::Zero, 0, 0, 1)) {
-            if ($message.message -eq 0x0312 -and $message.wParam.ToUInt32() -eq $hotkeyId) {
-                Invoke-ImagePaste
-            }
-        }
         Start-Sleep -Milliseconds $pollIntervalMs
     }
 }
