@@ -152,6 +152,35 @@ function Get-ActiveTarget {
     return $null
 }
 
+function Invoke-NativeWithTimeout {
+    param([string]$FileName, [string]$Arguments, [int]$TimeoutSeconds)
+
+    # ssh can hang after its connection is gone, so never wait on it without a limit.
+    $startInfo = [Diagnostics.ProcessStartInfo]::new($FileName, $Arguments)
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardInput = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($startInfo)
+    try {
+        $process.StandardInput.Close()
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+            # Kill the whole tree: scp runs its own ssh child.
+            try { & taskkill.exe /PID $process.Id /T /F 2>&1 | Out-Null } catch {}
+            throw "$FileName timed out after $TimeoutSeconds seconds."
+        }
+        if ($process.ExitCode -ne 0) {
+            $details = ''
+            if ($stderr.Wait(1000)) { $details = $stderr.Result.Trim() }
+            throw "$FileName failed (exit $($process.ExitCode)): $details"
+        }
+    }
+    finally { $process.Dispose() }
+}
+
 function Invoke-ImagePaste {
     $terminalWindow = [SshImagePasteNative]::GetForegroundWindow()
     $target = Get-ActiveTarget $terminalWindow
@@ -173,12 +202,10 @@ function Invoke-ImagePaste {
 
         $sshHost = [string]$target.sshHost
         $remoteDirectory = ([string]$target.remoteDirectory).TrimEnd('/')
-        $mkdirOutput = & ssh -o BatchMode=yes $sshHost "mkdir -p '$remoteDirectory'" 2>&1
-        if ($LASTEXITCODE -ne 0) { throw "ssh failed: $($mkdirOutput -join ' ')" }
+        Invoke-NativeWithTimeout 'ssh' "-o BatchMode=yes -o ConnectTimeout=5 $sshHost `"mkdir -p '$remoteDirectory'`"" 10
 
         $remotePath = "$remoteDirectory/$fileName"
-        $scpOutput = & scp -q -o BatchMode=yes -- $tempFile "${sshHost}:$remotePath" 2>&1
-        if ($LASTEXITCODE -ne 0) { throw "scp failed: $($scpOutput -join ' ')" }
+        Invoke-NativeWithTimeout 'scp' "-q -o BatchMode=yes -o ConnectTimeout=5 -- `"$tempFile`" `"${sshHost}:$remotePath`"" 30
 
         [System.Windows.Forms.Clipboard]::SetText($remotePath)
         [void][SshImagePasteNative]::SetForegroundWindow($terminalWindow)
